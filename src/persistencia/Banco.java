@@ -1,26 +1,32 @@
 package persistencia;
 
+
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.util.List;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
+
 
 public class Banco {
     private Connection conexao;
-    private String url = "jdbc:mysql://localhost:3308/poo_delegacia";
+    private String url = "jdbc:mysql://localhost:3306/poo_delegacia";
     private String user ="root";
-    private String password = "maressa123";
+    private String password = "#Maressa123"; 
+
 
     public void conectar(){
         try{
-            conexao = DriverManager.getConnection(url, user, password); 
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            conexao = DriverManager.getConnection(url, user, password);
         } catch (Exception e){
             e.printStackTrace();
             throw new RuntimeException(e);
         }
     }
+
 
     public void executarSQL(String sql){
         try{
@@ -31,14 +37,17 @@ public class Banco {
         }
     }
 
-    public void fechar(){
-        try{
-            conexao.close();
-        } catch (Exception e){
+
+    public void fechar() {
+        try {
+            if (this.conexao != null && !this.conexao.isClosed()) { // 🟢 Só fecha se não for nulo
+                this.conexao.close();
+            }
+        } catch (SQLException e) {
             e.printStackTrace();
-            throw new RuntimeException(e);
         }
     }
+
 
     public void executarPreparedStatement(String sql, List<Object> parametros){
         try{
@@ -54,17 +63,18 @@ public class Banco {
         }
     }
 
+
     public int executarPreparedStatementRetornandoId(String sql, List<Object> parametros) {
     try {
         PreparedStatement pstm = conexao.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-        
+       
         for (int i = 0; i < parametros.size(); i++) {
             Object obj = parametros.get(i);
             pstm.setObject(i + 1, obj);
         }
-        
+       
         pstm.execute();
-        
+       
         // Recupera o ID gerado
         ResultSet rs = pstm.getGeneratedKeys();
         if (rs.next()) {
@@ -72,7 +82,7 @@ public class Banco {
             pstm.close();
             return idGerado;
         }
-        
+       
         pstm.close();
         return 0;
     } catch (Exception e) {
@@ -81,7 +91,8 @@ public class Banco {
     }
 }
 
-    public ResultSet 
+
+    public ResultSet
     executarConsultar(String sql){
         try{
             return conexao.createStatement().executeQuery(sql);
@@ -90,5 +101,13 @@ public class Banco {
             throw new RuntimeException(e);
         }
     }
-    
+
+
+    public Connection getConexao() {
+        return this.conexao;
+    }
+   
 }
+
+
+

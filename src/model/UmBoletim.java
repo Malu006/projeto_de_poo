@@ -28,6 +28,12 @@ public class UmBoletim {
         this.classificacao_boletim = new ArrayList<>();
         this.ativo = true;
     }
+
+
+    public void setId(int id_boletim) {
+        this.id_boletim = id_boletim;
+    }
+   
     public int getId() {
         return id_boletim;
     }
@@ -70,7 +76,7 @@ public class UmBoletim {
         }
         return status_boletim.get(status_boletim.size() - 1).getTipo();
     }
-  
+ 
     public void setDescricaoBoletim(String descricao_boletim) {
         this.descricao_boletim = descricao_boletim;
     }
@@ -108,6 +114,7 @@ public class UmBoletim {
         System.out.println("Status do boletim " + id_boletim + " atualizado para: " + novoStatus.getTipo());
     }
  
+
 
     public void visualizar() {
         System.out.println("===== BOLETIM DE OCORRÊNCIA =====");
@@ -174,6 +181,7 @@ public class UmBoletim {
     }
  
 
+
     public void adicionarPolicial(UmPolicial policial) {
         if (policial == null) {
             System.err.println("Erro: policial inválido.");
@@ -183,6 +191,7 @@ public class UmBoletim {
         System.out.println("Policial " + policial.getNome() + " vinculado ao boletim " + id_boletim);
     }
  
+
 
     public void adicionarClassificacao(UmaClassificacao classificacao) {
         if (classificacao == null) {
@@ -194,3 +203,8 @@ public class UmBoletim {
                 + "' adicionada ao boletim " + id_boletim);
     }
 }
+
+
+
+
+
