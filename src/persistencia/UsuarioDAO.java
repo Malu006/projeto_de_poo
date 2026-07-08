@@ -90,19 +90,24 @@ public class UsuarioDAO {
 
 
     public UmUsuario buscarPorEmailESenha(String email, String senha) {
-        String sql = "SELECT * FROM umaPessoa WHERE email = ? AND senha = ?";
+        // CORREÇÃO: Adicionado o JOIN para trazer o id_usuario correto da tabela umUsuario
+        String sql = "SELECT p.*, u.id_usuario FROM umaPessoa p " +
+                     "JOIN umUsuario u ON p.cpf = u.cpf_pessoa " +
+                     "WHERE p.email = ? AND p.senha = ?";
         UmUsuario usuario = null;
-
 
         try {
             banco.conectar();
             java.sql.PreparedStatement pstm = banco.getConexao().prepareStatement(sql);
             pstm.setString(1, email);
             pstm.setString(2, senha);
-           
+            
             java.sql.ResultSet rs = pstm.executeQuery();
             if (rs.next()) {
+                int idBanco = rs.getInt("id_usuario");
+
                 usuario = new UmUsuario(
+                    idBanco,
                     rs.getString("nome"),
                     rs.getString("cpf"),
                     rs.getString("email"),
@@ -124,32 +129,37 @@ public class UsuarioDAO {
 
 
     public UmUsuario buscarPorCpf(String cpf) {
-    String sql = "SELECT * FROM umaPessoa WHERE cpf = ?";
-    UmUsuario usuario = null;
-    try {
-        banco.conectar();
-        java.sql.PreparedStatement pstm = banco.getConexao().prepareStatement(sql);
-        pstm.setString(1, cpf);
-        java.sql.ResultSet rs = pstm.executeQuery();
-        if (rs.next()) {
-            usuario = new UmUsuario(
-                rs.getString("nome"),
-                rs.getString("cpf"),
-                rs.getString("email"),
-                rs.getString("dataNasc"),
-                rs.getString("senha"),
-                rs.getString("telefone")
-            );
+        // CORREÇÃO: Adicionado o JOIN para trazer o id_usuario correto da tabela umUsuario
+        String sql = "SELECT p.*, u.id_usuario FROM umaPessoa p " +
+                     "JOIN umUsuario u ON p.cpf = u.cpf_pessoa " +
+                     "WHERE p.cpf = ?";
+        UmUsuario usuario = null;
+        try {
+            banco.conectar();
+            java.sql.PreparedStatement pstm = banco.getConexao().prepareStatement(sql);
+            pstm.setString(1, cpf);
+            java.sql.ResultSet rs = pstm.executeQuery();
+            if (rs.next()) {
+                int idBanco = rs.getInt("id_usuario");
+                usuario = new UmUsuario(
+                    idBanco,
+                    rs.getString("nome"),
+                    rs.getString("cpf"),
+                    rs.getString("email"),
+                    rs.getString("dataNasc"),
+                    rs.getString("senha"),
+                    rs.getString("telefone")
+                );
+            }
+            rs.close();
+            pstm.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            banco.fechar();
         }
-        rs.close();
-        pstm.close();
-    } catch (Exception e) {
-        e.printStackTrace();
-    } finally {
-        banco.fechar();
+        return usuario;
     }
-    return usuario;
-}
 }
 
 

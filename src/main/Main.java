@@ -1,4 +1,3 @@
-
 // Maressa Luiza dos Reis Machado - 202421901046
 // Carolina Peruare Ferreira - 202412901003
 
@@ -17,10 +16,12 @@
         senhaPolicial3
 
     Fazer login como cidadão:
-        fernanda@cidadao.gov.br
-        amoMeuPet
-*/
+        fernanda@gmail.com 
+        1234
 
+        maria@gmail.com
+        1234
+*/
 
 package main;
 
@@ -46,7 +47,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
-import java.util.ArrayList;
 import java.util.List;
 import model.UmUsuario;
 
@@ -76,15 +76,6 @@ public class Main {
             DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
 
 
-           
-    // =========================================================================
-    //  BANCO DE DADOS EM MEMÓRIA
-    // =========================================================================
-
-
-    private static final List<UmUsuario>  bancoUsuarios  = new ArrayList<>();
-    private static final List<UmPolicial> bancoPoliciais = new ArrayList<>();
-
 
     // =========================================================================
     //  ESTADO DA SESSÃO
@@ -108,37 +99,8 @@ public class Main {
     // =========================================================================
 
 
-    public static void inicializarSistema() {
-        UmPolicial policial = new UmPolicial(
-            "Flores Machado dos Santos",
-            "12345678901",
-            "flores@policia.gov.br",
-            "15/08/1985",
-            "senhaSegura",
-            "65998775341",
-            "2022101",
-            "Sargenta",
-            false,
-            false
-        );
-        bancoPoliciais.add(policial);
-
-
-        UmUsuario usuario = new UmUsuario(
-            "Fernanda Maria Ferreira",
-            "99988877766",
-            "fernanda@cidadao.gov.br",
-            "24/02/2001",
-            "amoMeuPet",
-            "65998775341"
-        );
-        bancoUsuarios.add(usuario);
-    }
-
-
     public static void main(String[] args) {
         aplicarTemaGlobal();
-        inicializarSistema();
         telaInicial();
     }
 
@@ -539,7 +501,7 @@ public class Main {
             // --- SALVANDO NO BANCO DE DADOS ---
             try {
                 // Cria o objeto modelo baseado no construtor que você utiliza
-                UmUsuario novoUsuario = new UmUsuario(nome, cpf, email, dataNasc, senha, telefone);
+                UmUsuario novoUsuario = new UmUsuario(0, nome, cpf, email, dataNasc, senha, telefone);
                
                 int idGerado = usuarioDAO.salvar(novoUsuario);
 
@@ -555,7 +517,6 @@ public class Main {
             }
         }
     }
-
 
     // =========================================================================
     //  LOGIN (INTEGRADO AO BANCO DE DADOS)
@@ -666,75 +627,121 @@ public class Main {
 
 
     public static void consultarBoletim() {
-        if (boletimCadastrado == null) {
-            aviso("Nenhum boletim registrado nesta sessão.", "Nenhum Registro");
+        BoletimDAO bDAO = new BoletimDAO();
+        List<UmBoletim> boletinsAtivos = bDAO.buscarBoletinsNaoConcluidos();
+
+        if (boletinsAtivos.isEmpty()) {
+            aviso("Nenhum boletim em andamento encontrado no banco de dados.", "Consulta de Ocorrências");
             return;
         }
 
+        StringBuilder relatorio = new StringBuilder();
+        relatorio.append("=== OCORRÊNCIAS EM ANDAMENTO (NÃO CONCLUÍDAS) ===\n");
+        relatorio.append("Oficial Consultante: ").append(policialLogado.getNome()).append("\n");
+        relatorio.append("-----------------------------------------------------------\n\n");
 
-        String textoClassificacao = "Sem classificação atribuída";
-        if (!boletimCadastrado.getClassificacaoBoletim().isEmpty()) {
-            textoClassificacao = boletimCadastrado.getClassificacaoBoletim().get(0).getTipoClassificacao();
+        for (UmBoletim b : boletinsAtivos) {
+            String textoClassificacao = "Sem classificação atribuída";
+            if (b.getClassificacaoBoletim() != null && !b.getClassificacaoBoletim().isEmpty()) {
+                textoClassificacao = b.getClassificacaoBoletim().get(0).getTipoClassificacao();
+            }
+
+            relatorio.append("• ID do Boletim:   ").append(b.getId()).append("\n")
+                     .append("• Descrição:       ").append(b.getDescricao()).append("\n")
+                     .append("• Classificação:   ").append(textoClassificacao).append("\n")
+                     .append("• Status Atual:    ").append(b.getStatus().toUpperCase()).append("\n")
+                     .append("-----------------------------------------------------------\n");
         }
 
+        javax.swing.JTextArea textArea = new javax.swing.JTextArea(relatorio.toString());
+        textArea.setEditable(false);
+        textArea.setFont(new java.awt.Font("Monospaced", java.awt.Font.PLAIN, 12));
+        
+        javax.swing.JScrollPane scrollPane = new javax.swing.JScrollPane(textArea);
+        scrollPane.setPreferredSize(new java.awt.Dimension(500, 400));
 
-        String relatorio = "=== CONSULTA DE BOLETIM (DADOS DO BANCO) ===\n\n"
-            + "• ID do Boletim:         " + boletimCadastrado.getId() + "\n"
-            + "• Descrição:             " + boletimCadastrado.getDescricao() + "\n"
-            + "• Classificação:         " + textoClassificacao + "\n"
-            + "• Status Atual:          " + boletimCadastrado.getStatus().toUpperCase() + "\n\n"
-            + "Consultado pelo oficial: " + policialLogado.getNome();
-
-
-        info(relatorio, "Acompanhamento de Ocorrência");
+        javax.swing.JOptionPane.showMessageDialog(
+            null, 
+            scrollPane, 
+            "Acompanhamento Geral de Ocorrências", 
+            javax.swing.JOptionPane.INFORMATION_MESSAGE
+        );
     }
 
-
     public static void atualizarOcorrencia() {
-        if (boletimCadastrado == null) {
-            aviso("Nenhum boletim registrado nesta sessão.", "Nenhum Registro");
+        BoletimDAO bDAO = new BoletimDAO();
+        // 1. Busca todos os boletins ativos direto do banco de dados
+        List<UmBoletim> boletinsAtivos = bDAO.buscarBoletinsNaoConcluidos();
+
+        if (boletinsAtivos.isEmpty()) {
+            aviso("Nenhum boletim em andamento encontrado no banco de dados.", "Atualização de Ocorrências");
             return;
         }
 
+        // 2. Cria um vetor de Strings para o oficial identificar e escolher o boletim
+        String[] opcoesBoletins = new String[boletinsAtivos.size()];
+        for (int i = 0; i < boletinsAtivos.size(); i++) {
+            UmBoletim b = boletinsAtivos.get(i);
+            String resumoDesc = b.getDescricao().length() > 30 ? b.getDescricao().substring(0, 30) + "..." : b.getDescricao();
+            opcoesBoletins[i] = "ID: " + b.getId() + " | " + resumoDesc + " [" + b.getStatus().toUpperCase() + "]";
+        }
 
+        // 3. Abre a caixa de diálogo para selecionar o Boletim de Ocorrência
+        String selecaoBoletim = (String) JOptionPane.showInputDialog(
+            null,
+            "Selecione qual ocorrência você deseja atualizar:",
+            "Selecionar Boletim",
+            JOptionPane.QUESTION_MESSAGE,
+            null,
+            opcoesBoletins,
+            opcoesBoletins[0]
+        );
+
+        if (selecaoBoletim == null) return;
+
+        // 4. Descobre qual objeto da lista corresponde à String que o usuário clicou
+        int indiceSelecionado = -1;
+        for (int i = 0; i < opcoesBoletins.length; i++) {
+            if (opcoesBoletins[i].equals(selecaoBoletim)) {
+                indiceSelecionado = i;
+                break;
+            }
+        }
+        
+        UmBoletim boletimSelecionado = boletinsAtivos.get(indiceSelecionado);
+
+        // 5. Exibe a caixa para escolher o Novo Status (Sua lógica original adaptada)
         String[] opcoesStatus = {"Em Análise", "Em Andamento", "Concluído"};
         String novoStatusTexto = (String) JOptionPane.showInputDialog(
             null,
-            "Selecione o novo status para o Boletim #" + boletimCadastrado.getId() + ":",
-            "Atualização",
+            "Selecione o novo status para o Boletim #" + boletimSelecionado.getId() + ":",
+            "Atualização de Status",
             JOptionPane.QUESTION_MESSAGE,
             null,
             opcoesStatus,
             opcoesStatus[0]
         );
 
-
         if (novoStatusTexto != null) {
-            // 1. Instancia a model e atualiza a lista interna da aplicação
             UmStatus novoStatusObj = new UmStatus(novoStatusTexto.toLowerCase());
-            boletimCadastrado.atualizarStatus(novoStatusObj);
-           
-            // 2. Persiste o novo status na tabela 'umStatus' e pega o ID gerado
+            boletimSelecionado.atualizarStatus(novoStatusObj);
+            
             StatusDAO statusDAO = new StatusDAO();
             int idStatusGerado = statusDAO.salvar(novoStatusObj);
-           
-            // 3. Atualiza a FK (Foreign Key) na tabela 'umBoletim'
-            BoletimDAO boletimDAO = new BoletimDAO();
-            boletimDAO.atualizarStatusBoletim(boletimCadastrado.getId(), idStatusGerado);
-           
-            // 4. Salva o log do atendimento na tabela 'registro_ocorrencia' usando o RegistroOcorrenciaDAO
+            
+            bDAO.atualizarStatusBoletim(boletimSelecionado.getId(), idStatusGerado);
+            
             model.RegistroOcorrencia novoRegistro = new model.RegistroOcorrencia(
                 "Alteração de status realizada pelo oficial para: " + novoStatusTexto,
                 java.time.LocalDate.now().toString(),
                 "Delegacia Digital",
                 policialLogado,
-                boletimCadastrado
+                boletimSelecionado
             );
             RegistroOcorrenciaDAO registroDAO = new RegistroOcorrenciaDAO();
             registroDAO.salvar(novoRegistro);
 
-
-            sucesso("Status sincronizado e salvo no banco de dados com sucesso!");
+            sucesso("Boletim #" + boletimSelecionado.getId() + " atualizado para '" + novoStatusTexto + "' com sucesso!");
         }
     }
 
@@ -885,106 +892,78 @@ public class Main {
             JOptionPane.showMessageDialog(null, "CPF não encontrado no banco de dados.", "Aviso", JOptionPane.WARNING_MESSAGE);
         }
        
-        // CORREÇÃO: Removeu 'chamarMenuPolicial()' para evitar loops de tela e encerramento indesejado.
     }
 
 
     public static void verificarHistoricoPolicial() {
-        // 1. Painel principal
-        JPanel painelPrincipal = new JPanel();
-        painelPrincipal.setLayout(new BoxLayout(painelPrincipal, BoxLayout.Y_AXIS));
-        painelPrincipal.setBackground(Color.WHITE);
-        painelPrincipal.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(200, 200, 200), 1),
-            BorderFactory.createEmptyBorder(20, 20, 20, 20)
-        ));
-
-
-        // 2. Título
-        JLabel lblTitulo = new JLabel("HISTÓRICO DE ATIVIDADES");
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        lblTitulo.setForeground(new Color(136, 14, 79));
-        lblTitulo.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-
-        JSeparator separador = new JSeparator();
-        separador.setForeground(new Color(244, 143, 177));
-        separador.setMaximumSize(new java.awt.Dimension(400, 5));
-
-
-        // 3. Subtítulo com o nome do oficial
-        JPanel painelDados = new JPanel();
-        painelDados.setLayout(new BoxLayout(painelDados, BoxLayout.Y_AXIS));
-        painelDados.setBackground(Color.WHITE);
-        painelDados.setAlignmentX(Component.CENTER_ALIGNMENT);
-        painelDados.setMaximumSize(new java.awt.Dimension(400, 40));
-
-
-        JLabel lblNome = new JLabel("Oficial: " + policialLogado.getNome());
-        lblNome.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        painelDados.add(lblNome);
-
-
-        // 4. Monta o texto do histórico
-        StringBuilder relatorioHistorial = new StringBuilder();
-        boolean encontrouRegistros = false;
-
-
-        HistoricoDAO histDAO = new HistoricoDAO();
-        List<String> operacoesDoBanco = histDAO.buscarOperacoesPorPolicial(policialLogado.getMatricula());
-
-
-        for (String operacao : operacoesDoBanco) {
-            relatorioHistorial.append("➔ ").append(operacao).append("\n\n");
-            encontrouRegistros = true;
+        if (policialLogado == null) {
+            aviso("Nenhum policial logado na sessão.", "Erro de Sessão");
+            return;
         }
 
+        String matricula = policialLogado.getMatricula();
 
-        if (!encontrouRegistros) {
-            relatorioHistorial.append("Nenhuma atividade registrada para este oficial até o momento.");
+        // 1. Busca os boletins associados ao policial no banco de dados
+        BoletimDAO bDAO = new BoletimDAO();
+        List<UmBoletim> ocorrenciasAtendidas = bDAO.buscarBoletinsPorPolicial(matricula);
+
+        // 2. Busca a lista de operações/logs textuais usando o seu HistoricoDAO
+        HistoricoDAO hDAO = new HistoricoDAO();
+        List<String> operacoesRealizadas = hDAO.buscarOperacoesPorPolicial(matricula);
+
+        // 3. Monta o relatório textual formatado
+        StringBuilder historico = new StringBuilder();
+        historico.append("===========================================================\n");
+        historico.append("          RELATÓRIO DE HISTÓRICO DO OFICIAL                \n");
+        historico.append("===========================================================\n");
+        historico.append("Policial: ").append(policialLogado.getNome()).append("\n");
+        historico.append("Matrícula: ").append(matricula).append("\n");
+        historico.append("-----------------------------------------------------------\n\n");
+
+        // SEÇÃO A: Ocorrências Vinculadas
+        historico.append("[ BOLETINS DE OCORRÊNCIA ASSUMIDOS ]\n\n");
+        if (ocorrenciasAtendidas.isEmpty()) {
+            historico.append("Nenhum boletim diretamente associado a este oficial.\n");
+        } else {
+            for (UmBoletim b : ocorrenciasAtendidas) {
+                String descResumida = b.getDescricao().length() > 25 
+                    ? b.getDescricao().substring(0, 22) + "..." 
+                    : b.getDescricao();
+                
+                historico.append(String.format("ID: %-6d | Data: %-10s | Status: %-13s | Desc: %s\n", 
+                    b.getId(), 
+                    b.getData(), 
+                    b.getStatus().toUpperCase(),
+                    descResumida));
+            }
         }
+        historico.append("\n-----------------------------------------------------------\n\n");
 
+        // SEÇÃO B: Histórico de Operações (Lista vinda da tabela umHistorico)
+        historico.append("[ LOG DE OPERAÇÕES DO SISTEMA ]\n\n");
+        if (operacoesRealizadas.isEmpty()) {
+            historico.append("Nenhuma operação registrada na tabela de históricos para este oficial.\n");
+        } else {
+            for (String op : operacoesRealizadas) {
+                historico.append("• ").append(op).append("\n");
+            }
+        }
+        historico.append("\n===========================================================");
 
-        // 5. Área de texto rolável
-        JTextArea areaTexto = new JTextArea(relatorioHistorial.toString());
-        areaTexto.setEditable(false);
-        areaTexto.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        areaTexto.setLineWrap(true);
-        areaTexto.setWrapStyleWord(true);
-        areaTexto.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-       
-        JScrollPane scrollPane = new JScrollPane(areaTexto);
-        scrollPane.setAlignmentX(Component.CENTER_ALIGNMENT);
-        scrollPane.setMaximumSize(new java.awt.Dimension(400, 350));
-        scrollPane.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220)));
+        // 4. Renderiza em uma caixa com barra de rolagem Swing
+        javax.swing.JTextArea textArea = new javax.swing.JTextArea(historico.toString());
+        textArea.setEditable(false);
+        textArea.setFont(new java.awt.Font("Monospaced", java.awt.Font.PLAIN, 12)); 
+        
+        javax.swing.JScrollPane scrollPane = new javax.swing.JScrollPane(textArea);
+        scrollPane.setPreferredSize(new java.awt.Dimension(650, 450));
 
-
-        // 6. Montagem
-        painelPrincipal.add(lblTitulo);
-        painelPrincipal.add(Box.createVerticalStrut(15));
-        painelPrincipal.add(separador);
-        painelPrincipal.add(Box.createVerticalStrut(15));
-        painelPrincipal.add(painelDados);
-        painelPrincipal.add(Box.createVerticalStrut(10));
-        painelPrincipal.add(scrollPane);
-        painelPrincipal.add(Box.createVerticalGlue());
-
-
-        // 7. Fundo rosa
-        JPanel painelFundo = new JPanel(new java.awt.BorderLayout());
-        painelFundo.setBackground(new Color(248, 200, 220));
-        painelFundo.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        painelFundo.setPreferredSize(new java.awt.Dimension(500, 600));
-        painelFundo.add(painelPrincipal, java.awt.BorderLayout.CENTER);
-
-
-        JOptionPane.showOptionDialog(
-            null, painelFundo, "Relatório de Atividades",
-            JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
-            null, new Object[]{"Voltar"}, "Voltar"
+        javax.swing.JOptionPane.showMessageDialog(
+            null, 
+            scrollPane, 
+            "Meu Histórico Funcional (Banco de Dados)", 
+            javax.swing.JOptionPane.INFORMATION_MESSAGE
         );
-
-
     }
 
 
@@ -1066,14 +1045,12 @@ public class Main {
                 continue;
             }
 
-
             // Tratamento da conversão de formato de data se vier DD/MM/AAAA para ISO
             String dataFormatada = dataInput;
             if (dataInput.contains("/")) {
                 String[] partes = dataInput.split("/");
                 dataFormatada = partes[2] + "-" + partes[1] + "-" + partes[0];
             }
-
 
             UmaClassificacao.OpcaoViolencia op = UmaClassificacao.OpcaoViolencia.AGRESSAO;
             switch ((String) combo.getSelectedItem()) {
@@ -1082,18 +1059,15 @@ public class Main {
                 case "Sequestro": op = UmaClassificacao.OpcaoViolencia.SEQUESTRO; break;
             }
 
-
             // 1. Salvar Classificação no Banco e obter ID
             classificacaoBoletim = new UmaClassificacao(op);
             ClassificacaoDAO classificacaoDAO = new ClassificacaoDAO();
             int idClassificacaoBanco = classificacaoDAO.salvar(classificacaoBoletim);
 
-
             // 2. Salvar Status inicial ("registrado") no Banco e obter ID
             statusBoletim = new UmStatus("registrado");
             StatusDAO statusDAO = new StatusDAO();
             int idStatusBanco = statusDAO.salvar(statusBoletim);
-
 
             // 3. Gerar instância local temporária e Persistir Boletim final no Banco
             int idAleatorio = (int) (Math.random() * 9000) + 1000;
@@ -1101,10 +1075,9 @@ public class Main {
             boletimCadastrado.adicionarClassificacao(classificacaoBoletim);
             boletimCadastrado.atualizarStatus(statusBoletim);
 
-
+            System.out.println("DEBUG: Tentando salvar Boletim com o idUsuario = " + usuarioLogado.getId());
             BoletimDAO boletimDAO = new BoletimDAO();
             int idBoletimBanco = boletimDAO.salvar(boletimCadastrado, idStatusBanco, idClassificacaoBanco, 0, usuarioLogado.getId(), null);
-
 
             if (idBoletimBanco > 0) {
                 boletimCadastrado.setId(idBoletimBanco); // Funcionando perfeitamente agora!
@@ -1116,18 +1089,50 @@ public class Main {
         }
     }
 
-
    public static void verificarStatusBoletim() {
-        if (boletimCadastrado == null) {
+        BoletimDAO bDAO = new BoletimDAO();
+        // 1. Busca TODOS os boletins associados ao id do usuário logado
+        List<UmBoletim> meusBoletins = bDAO.buscarTodosPorUsuario(usuarioLogado.getId());
+
+        if (meusBoletins.isEmpty()) {
             JOptionPane.showMessageDialog(
                 null,
-                "Você não possui nenhum boletim cadastrado nesta sessão.\nPor favor, registre uma ocorrência primeiro.",
+                "Você não possui nenhum boletim cadastrado no sistema.\nPor favor, registre uma ocorrência primeiro.",
                 "Nenhum Registro",
                 JOptionPane.WARNING_MESSAGE
             );
             return;
         }
 
+        // 2. Prepara o menu para o usuário escolher qual boletim deseja visualizar
+        String[] opcoesBoletins = new String[meusBoletins.size()];
+        for (int i = 0; i < meusBoletins.size(); i++) {
+            UmBoletim b = meusBoletins.get(i);
+            String descResumida = b.getDescricao().length() > 25 ? b.getDescricao().substring(0, 25) + "..." : b.getDescricao();
+            opcoesBoletins[i] = "BO nº " + b.getId() + " | Status: " + b.getStatus().toUpperCase() + " | " + descResumida;
+        }
+
+        String selecao = (String) JOptionPane.showInputDialog(
+            null,
+            "Selecione qual boletim deseja verificar os detalhes:",
+            "Meus Boletins de Ocorrência",
+            JOptionPane.QUESTION_MESSAGE,
+            null,
+            opcoesBoletins,
+            opcoesBoletins[0]
+        );
+
+        if (selecao == null) return;
+
+        // 3. Encontra o boletim correspondente à seleção
+        int indiceSelecionado = -1;
+        for (int i = 0; i < opcoesBoletins.length; i++) {
+            if (opcoesBoletins[i].equals(selecao)) {
+                indiceSelecionado = i;
+                break;
+            }
+        }
+        UmBoletim boletimBanco = meusBoletins.get(indiceSelecionado);
 
         JPanel painelPrincipal = new JPanel();
         painelPrincipal.setLayout(new BoxLayout(painelPrincipal, BoxLayout.Y_AXIS));
@@ -1137,17 +1142,14 @@ public class Main {
             BorderFactory.createEmptyBorder(20, 20, 20, 20)
         ));
 
-
-        JLabel lblTitulo = new JLabel("STATUS DO BOLETIM");
+        JLabel lblTitulo = new JLabel("STATUS DO BOLETIM (Nº " + boletimBanco.getId() + ")");
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 18));
         lblTitulo.setForeground(new Color(136, 14, 79));
         lblTitulo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-
         JSeparator separador = new JSeparator();
         separador.setForeground(new Color(244, 143, 177));
         separador.setMaximumSize(new java.awt.Dimension(400, 5));
-
 
         JPanel painelDados = new JPanel();
         painelDados.setLayout(new BoxLayout(painelDados, BoxLayout.Y_AXIS));
@@ -1155,25 +1157,23 @@ public class Main {
         painelDados.setAlignmentX(Component.CENTER_ALIGNMENT);
         painelDados.setMaximumSize(new java.awt.Dimension(400, 80));
 
-
         JLabel lblSub = new JLabel("Detalhes da Ocorrência:");
         lblSub.setFont(new Font("Segoe UI", Font.BOLD, 14));
-       
+        
         JLabel lblNome = new JLabel("Cidadão: " + usuarioLogado.getNome());
         lblNome.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-       
-        String tipoClass = !boletimCadastrado.getClassificacaoBoletim().isEmpty()
-            ? boletimCadastrado.getClassificacaoBoletim().get(0).getTipoClassificacao()
-            : "Não informada";
+        
+        String tipoClass = "Não informada";
+        if (boletimBanco.getClassificacaoBoletim() != null && !boletimBanco.getClassificacaoBoletim().isEmpty()) {
+            tipoClass = boletimBanco.getClassificacaoBoletim().get(0).getTipoClassificacao();
+        }
         JLabel lblClasse = new JLabel("Classificação: " + tipoClass);
         lblClasse.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-
 
         painelDados.add(lblSub);
         painelDados.add(Box.createVerticalStrut(5));
         painelDados.add(lblNome);
         painelDados.add(lblClasse);
-
 
         JPanel painelStatus = new JPanel();
         painelStatus.setLayout(new BoxLayout(painelStatus, BoxLayout.Y_AXIS));
@@ -1185,14 +1185,11 @@ public class Main {
         painelStatus.setAlignmentX(Component.CENTER_ALIGNMENT);
         painelStatus.setMaximumSize(new java.awt.Dimension(400, 80));
 
-
-        // Obtém o status real processado pela lógica interna da model
-        String statusAtual = boletimCadastrado.getStatus().toUpperCase();
+        String statusAtual = boletimBanco.getStatus().toUpperCase();
         JLabel lblStatus = new JLabel("Status Atual: " + statusAtual);
         lblStatus.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblStatus.setForeground(new Color(21, 101, 192));
-       
-        // Define dinamicamente o texto explicativo com base no status do objeto
+        
         String explicacao = "O caso está em andamento no sistema.";
         if (statusAtual.contains("REGISTRADO")) {
             explicacao = "O caso foi registrado e aguarda análise da equipe.";
@@ -1202,15 +1199,12 @@ public class Main {
             explicacao = "As investigações deste caso foram encerradas.";
         }
 
-
         JLabel lblInfo = new JLabel(explicacao);
         lblInfo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-
 
         painelStatus.add(lblStatus);
         painelStatus.add(Box.createVerticalStrut(8));
         painelStatus.add(lblInfo);
-
 
         painelPrincipal.add(lblTitulo);
         painelPrincipal.add(Box.createVerticalStrut(15));
@@ -1221,13 +1215,11 @@ public class Main {
         painelPrincipal.add(painelStatus);
         painelPrincipal.add(Box.createVerticalGlue());
 
-
         JPanel painelFundo = new JPanel(new java.awt.BorderLayout());
         painelFundo.setBackground(new Color(248, 200, 220));
         painelFundo.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         painelFundo.setPreferredSize(new java.awt.Dimension(500, 600));
         painelFundo.add(painelPrincipal, java.awt.BorderLayout.CENTER);
-
 
         JOptionPane.showOptionDialog(
             null, painelFundo, "Acompanhamento de Ocorrência",
@@ -1270,7 +1262,7 @@ public class Main {
 
 
         JPanel painelDados = new JPanel();
-        painelDados.setLayout(new BoxLayout(painelDados, BoxLayout.Y_AXIS));
+        painelDados.setLayout(new java.awt.GridLayout(0, 1, 0, 5)); 
         painelDados.setBackground(Color.WHITE);
         painelDados.setAlignmentX(Component.CENTER_ALIGNMENT);
         painelDados.setMaximumSize(new java.awt.Dimension(400, 80));
@@ -1353,4 +1345,3 @@ public class Main {
 
 
 }
-

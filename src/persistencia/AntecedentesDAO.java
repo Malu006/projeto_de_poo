@@ -54,8 +54,10 @@ public class AntecedentesDAO {
 
 
     public Antecedentes buscarPorCpfUsuario(String cpf) {
-        String sql = "SELECT a.* FROM umAntecedente a " +
-                    "JOIN umaPessoa p ON a.usuario_id = p.id " + "WHERE p.cpf = ?";
+        String sql = "SELECT a.* FROM antecedentes a " +
+             "JOIN umUsuario u ON a.id_usuario_ant = u.id_usuario " +
+             "JOIN umaPessoa p ON u.cpf_pessoa = p.cpf " +
+             "WHERE p.cpf = ?";
         Antecedentes ficha = null;
 
 
