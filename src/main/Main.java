@@ -21,10 +21,14 @@
 
         maria@gmail.com
         1234
+
+    CPFs:
+    06618954322
+    12345678900
+    12587452102
 */
 
 package main;
-
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -50,14 +54,11 @@ import java.time.format.ResolverStyle;
 import java.util.List;
 import model.UmUsuario;
 
-
 public class Main {
-
 
     // =========================================================================
     //  CONSTANTES DE ESTILO
     // =========================================================================
-
 
     private static final Color COR_FUNDO        = Color.WHITE; // Fundo branco solicitado
     private static final Color COR_BOTAO        = new Color(190,  90, 140);
@@ -973,7 +974,6 @@ public class Main {
 
 
    public static void chamarMenuCidadao() {
-        // Emojis adicionados para dar uma cara mais moderna
         String[] opcoes = {
            "Registrar Boletim",
             "Verificar Status",
@@ -983,7 +983,6 @@ public class Main {
 
 
         while (true) {
-            // Criando uma mensagem de boas-vindas usando HTML para formatar melhor
             String mensagemBoasVindas = "<html><center>"
                     + "<b style='font-size:14px; color:#BE5A8C;'>Painel de Controle</b><br><br>"
                     + "Olá, <b>" + usuarioLogado.getNome() + "</b>!<br>"
@@ -992,7 +991,7 @@ public class Main {
 
             int escolha = exibirMenu(
                 "Painel do Cidadão",
-                mensagemBoasVindas, // Substituímos o texto antigo por essa variável
+                mensagemBoasVindas, 
                 opcoes
             );
 
