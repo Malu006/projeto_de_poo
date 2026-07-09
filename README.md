@@ -35,7 +35,7 @@ Por motivos de segurança (licença poética do projeto), policiais não podem s
 
 ## 🛠️ Tecnologias Utilizadas
 
-* **Linguagem:** Java (100%)
+* **Linguagem:** Java 
 * **Interface Gráfica (GUI):** Java Swing (AWT/Swing)
 * **Padrões de Projeto:** DAO (Data Access Object) e MVC (Model-View-Controller implícito).
 * **Banco de Dados:** Integração via JDBC (Tabelas para Usuários, Policiais, Boletins, Status, Classificações, Histórico e Antecedentes).
@@ -44,7 +44,7 @@ Por motivos de segurança (licença poética do projeto), policiais não podem s
 
 ## 🔑 Credenciais para Teste
 
-Para facilitar a avaliação e teste do sistema, utilize as credenciais pré-cadastradas no banco de dados:
+Credenciais pré-cadastradas no banco de dados:
 
 ### Acesso Policial (Matrícula e Senha)
 
