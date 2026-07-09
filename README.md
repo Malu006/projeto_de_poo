@@ -6,9 +6,9 @@ O software é dividido em duas frentes de acesso: a visão do **Cidadão** e a v
 
 ## 👩‍💻 Autoras
 
-* **Carolina Peruare Ferreira** - Matrícula: 202412901003 | [GitHub](https://github.com/carol-peruare)
+* **Carolina Peruare Ferreira** - RGA: 202412901003 | [GitHub](https://github.com/carol-peruare)
 
-* **Maressa Luiza dos Reis Machado** - Matrícula: 202421901046 | [GitHub](https://github.com/Malu006)
+* **Maressa Luiza dos Reis Machado** - RGA: 202421901046 | [GitHub](https://github.com/Malu006)
 ---
 
 ## ⚙️ Funcionalidades do Sistema
