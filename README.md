@@ -56,8 +56,6 @@ Credenciais pré-cadastradas no banco de dados:
 
 ### Acesso Cidadão (E-mail e Senha)
 
-*Você também pode realizar um novo cadastro através da interface inicial.*
-
 | Nome | E-mail | Senha |
 | --- | --- | --- |
 | Fernanda | `fernanda@gmail.com` | `1234` |
